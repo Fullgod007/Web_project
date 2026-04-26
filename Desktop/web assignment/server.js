@@ -47,4 +47,47 @@ const server = http.createServer((req, res) => {
         });
     }
 
+    else if (req.method === 'PUT' && req.url.startsWith('/movies/')) {
+        let body = '';
+
+        req.on('data', chunk => {
+            body += chunk;
+        });
+
+        req.on('end', () => {
+            const id = parseInt(req.url.split('/')[2]);
+            const movies = getMovies();
+            const index = movies.findIndex(m => m.id === id);
+
+            if (index !== -1) {
+                const updatedData = JSON.parse(body);
+                movies[index] = { ...movies[index], ...updatedData };
+                saveMovies(movies);
+                res.end(JSON.stringify(movies[index]));
+            } else {
+                res.end(JSON.stringify({ message: "Movie not found" }));
+            }
+        });
+    }
+
+    else if (req.method === 'DELETE' && req.url.startsWith('/movies/')) {
+        const id = parseInt(req.url.split('/')[2]);
+        let movies = getMovies();
+        const newMovies = movies.filter(m => m.id !== id);
+
+        if (movies.length !== newMovies.length) {
+            saveMovies(newMovies);
+            res.end(JSON.stringify({ message: "Movie deleted" }));
+        } else {
+            res.end(JSON.stringify({ message: "Movie not found" }));
+        }
+    }
+
+    else {
+        res.end(JSON.stringify({ message: "Route not found" }));
+    }
+});
+
+server.listen(PORT, () => {
+    console.log(Server running on port ${PORT});
 });
